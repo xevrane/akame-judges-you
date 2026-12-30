@@ -1,0 +1,17 @@
+{
+  "name": "akame-judges-you",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny anime girl who lives on your desktop, watches your terminal, and judges your code.",
+  "license": "MIT",
+  "author": "Xevrane",
+  "repository": "github:Xevrane/akame-judges-you",
+  "engines": { "node": ">=18" },
+  "os": ["win32"],
+  "scripts": {
+    "build": ".\\build.cmd"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.100"
+  }
+}
