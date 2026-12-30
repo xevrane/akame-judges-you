@@ -19,14 +19,18 @@ class Pet:Form{
  IntPtr hwnd;
  protected override CreateParams CreateParams{get{var c=base.CreateParams;c.ExStyle|=0x80000|0x8|0x80|0x8000000;return c;}} // layered, topmost, no taskbar button, never takes focus
  protected override bool ShowWithoutActivation{get{return true;}}
+ public static Action Settings; // only the app has settings
  Pet(){FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;Location=new Point(-5000,0);
-  var m=new ContextMenu();m.MenuItems.Add("Quit (for real)",delegate{Say("quit");});ContextMenu=m;}
+  var m=new ContextMenu();if(Settings!=null)m.MenuItems.Add("Settings",delegate{Settings();});m.MenuItems.Add("Quit (for real)",delegate{Say("quit");});ContextMenu=m;}
  protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);hwnd=Handle;
   for(int i=0;i<10;i++)if(!RegisterHotKey(hwnd,i,0x4003,0x30+i))Say("nokey "+i); // Ctrl+Alt+0..9
   if(!RegisterHotKey(hwnd,10,0x4003,0x51))Say("nokey Q");
-  var a=Screen.PrimaryScreen.WorkingArea;Say("screen "+a.X+" "+a.Y+" "+a.Width+" "+a.Height);
+  Screens();
   new Thread(Frames){IsBackground=true}.Start();}
+ static void Screens(){var a=Screen.PrimaryScreen.WorkingArea;var t="screen "+a.X+" "+a.Y+" "+a.Width+" "+a.Height; // the main screen comes first
+  foreach(var o in Screen.AllScreens)if(!o.Primary){a=o.WorkingArea;t+=" "+a.X+" "+a.Y+" "+a.Width+" "+a.Height;}Say(t);}
  protected override void WndProc(ref Message m){
+  if(m.Msg==0x7E||m.Msg==0x1A&&m.WParam.ToInt32()==0x2F)BeginInvoke((Action)Screens); // resolution or taskbar changed
   if(m.Msg==0x312)Say(m.WParam.ToInt32()==10?"quit":"key "+m.WParam.ToInt32());
   if(m.Msg==0x201){Capture=true;Say("down");}if(m.Msg==0x202){Capture=false;Say("up");}
   base.WndProc(ref m);}
@@ -46,5 +50,5 @@ class Pet:Form{
    P c;GetCursorPos(out c);Say("f "+c.x+" "+c.y);
   }
   Environment.Exit(0);}
- [STAThread]static void Main(){SetProcessDPIAware();Application.Run(new Pet());}
+ [STAThread]internal static void Main(){SetProcessDPIAware();Application.Run(new Pet());}
 }

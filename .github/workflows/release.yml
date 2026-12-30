@@ -1,0 +1,28 @@
+# Push a tag like v1.0.0 and GitHub builds Akame.exe from this code and puts it on the Releases page.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-fund --no-audit
+      - name: Build
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File app/build.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v')
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash release/Akame.exe -Algorithm SHA256).Hash.ToLower()
+          "$(Get-Content -Raw app/release-notes.md)`n`nSHA-256 of ``Akame.exe``: ``$hash``" | Out-File notes.md -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME release/Akame.exe --title "Akame Judges You $env:GITHUB_REF_NAME" --notes-file notes.md
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
