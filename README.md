@@ -33,7 +33,7 @@ It crashes. That is on purpose. She will have something to say. The mistake is o
 
 | You do this | She does this |
 | --- | --- |
-| A command fails | Insults you |
+| A command fails | Insults you, and keeps count |
 | You forget a bracket in a Node file | Leans in to tell you |
 | Five fails in a row | Gets angry |
 | Three or more fails, then it works | Gives you the only compliment she knows |
@@ -50,7 +50,7 @@ It crashes. That is on purpose. She will have something to say. The mistake is o
 | --- | --- |
 | `Ctrl` + `Alt` + `1` to `9` | Play one of her lines |
 | `Ctrl` + `Alt` + `0` | Hide or show her |
-| `Ctrl` + `Alt` + `Q` | Quit |
+| `Ctrl` + `Alt` + `Q` | Quit, after one last line. Press it twice to skip the line. |
 
 You can also drag her with the mouse, or right-click her and pick **Quit (for real)**. She leaves on her own when you close her terminal.
 
@@ -85,7 +85,7 @@ For example, this adds a new line:
 coffee:['That is your fourth coffee.','smug'],
 ```
 
-Put its name in the `USUAL` list and she will use it when you fail.
+Then add its name to the `LATER` list, and she will use it once you have failed more than five times in a row.
 
 ## Privacy
 

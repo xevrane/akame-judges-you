@@ -28,21 +28,23 @@ const MOVES={
  giant:(u,d)=>({up:1,z:2.05,ex:{lid:.12,brow:1,smile:0,gx:u<1.4?0:-6}}),
 }
 // ---- what she says
+// name: [text, move, the line that follows it by itself]
 const L={
- years:['Two years of experience.','lean'],bracket:['Missing bracket. Also missing, talent.','creep'],three:['Three seconds. Is that how long you usually last?','smug'],
- onejob:['One bracket. You had one job.','side'],worse:['Worse. Somehow.','pancake'],five:["That's five in a row. I'm counting.",'rage'],
+ fast:['That crashed so fast, I think it was relieved.','lean'],two:['Two.','pancake'],three:["Three. At least you're consistent. Not a compliment.",'smug'],never:["I've never been this disappointed, this fast.",'side'],
+ bracket:["You opened a bracket, and never closed it. Like every project you've ever started.",'creep'],five:["That's five in a row. I'm counting.",'rage'],
  push:['You pushed without protection.','hang'],final:['Final. V2. Real. Who hurt you?','scan'],homework:['And a folder called homework. Forty gigabytes.','smug'],
- late:["It's three a.m. The only thing going down tonight is your server.",'sleep'],fine:['...Fine.','fine'],sad:["That's so sad.",'lean'],
- no:['No.','shake'],nope:['Nope.','side'],ew:['Ew.','pancake'],giant:['Hi.','giant'],
+ night:['I saw what you clicked at two in the morning.','sleep'],fine:['...Fine.','fine','word'],word:['It was one word.','lean'],
+ no:['No.','shake'],nope:['Nope.','side'],ew:['Ew.','pancake'],giant:['Hi.','giant'],leave:["I'm not angry. I'm just leaving.",'lean'],
 }
-const KEYS=[null,'years','bracket','three','push','final','homework','late','fine','giant'],USUAL=['years','three','worse','onejob'],LATER=['no','nope','ew']
+// USUAL: fails one to four in a row. LATER: from the sixth on, around and around.
+const KEYS=[null,'fast','bracket','three','push','final','homework','night','fine','giant'],USUAL=['fast','two','three','never'],LATER=['no','nope','ew']
 
 // ---- state
 const spring=(v,k,d)=>({v,s:0,k,d}),go=(q,to,dt)=>{for(let i=0;i<4;i++){const h=dt/4;q.s+=(q.k*(to-q.v)-q.d*q.s)*h;q.v+=q.s*h}}
 const q={up:spring(0,170,15),x:spring(0,150,15),y:spring(0,300,20),z:spring(Z,120,14),tilt:spring(0,140,11),sq:spring(0,260,12),rot:spring(0,120,9),side:spring(0,120,14),hang:spring(0,130,14),bub:spring(0,300,20),arms:spring(0,150,17),wx:spring(0,160,17),wy:spring(0,190,17)}
-let clock=0,kick=9,act=null,next=null,hidden=false,ex={...REST},streak=0,used=0,late=false,talk=0
+let clock=0,kick=9,act=null,next=null,hidden=false,ex={...REST},streak=0,late=false,quitting=false,talk=0
 let area={x:0,y:0,w:2560,h:1500},mouse={x:0,y:0},drag=null,mode='up'
-function say(k){const [text,move]=L[k];const d=text.length*.052+.12;const m={k,text,move,u:0,d,wait:move==='fine'?2.15:move==='sleep'?1.15:.42};m.len=m.wait+d+(move==='fine'?2.4:1.9)
+function say(k){if(quitting&&k!=='leave')return;const [text,move]=L[k];const d=text.length*.052+.12;const m={k,text,move,u:0,d,wait:move==='fine'?2.15:move==='sleep'?1.15:.42};m.len=m.wait+d+(move==='fine'?2.4:1.9)
  // changing between floor, side and ceiling needs her off screen first
  const kind=n=>n==='side'?'side':n==='hang'?'hang':n==='giant'?'giant':'up'
  if(kind(move)!==mode){next={m,mode:kind(move)};act=null}else{act=m;next=null;kick=0;q.sq.s-=2.2}
@@ -52,7 +54,7 @@ const settled=()=>q.up.v<.03&&q.side.v<.03&&q.hang.v<.03
 function resize(w,h){if(w===W&&h===H)return;W=w;H=h;canvas=createCanvas(W,H);c=canvas.getContext('2d');rig()}
 function step(dt){
  clock+=dt;kick+=dt
- if(act){act.u+=dt;if(act.u>act.len){act=null;if(mode!=='up')next={m:null,mode:'up'}}}
+ if(act){act.u+=dt;if(act.u>act.len){const then=L[act.k][2];act=null;if(then)say(then);else if(mode!=='up')next={m:null,mode:'up'}}}
  let g={up:hidden?0:.93,tilt:.035*sin(clock*.5),ex:{lid:.3,brow:2}} // resting: leans on her folded arms, bored
  if(act)g=MOVES[act.move](act.u,act.d)
  if(next){g={up:0,ex:DEAD};if(settled()){mode=next.mode;act=next.m;next=null;kick=0;for(const n of ['up','side','hang'])q[n].v=q[n].s=0;if(mode==='giant'){resize(1500,min(1500,area.h));q.z.v=2.05}else{resize(1040,820);if(q.z.v>1.2)q.z.v=Z}}}
@@ -98,9 +100,9 @@ function bubble(z,x,y){
 }
 
 // ---- deciding what to say
-function fail(why){streak++;if(why==='bracket')used=max(used,1)
- const h=new Date().getHours();if(h<5&&!late&&streak>1){late=true;return say('late')}
- if(why)return say(why);if(streak===5)return say('five');if(streak>5)return say(LATER[(streak-6)%3]);say(USUAL[used++%USUAL.length])}
+function fail(why){streak++
+ const h=new Date().getHours();if(h<5&&!late&&streak>1){late=true;return say('night')}
+ if(why)return say(why);if(streak===5)return say('five');if(streak>5)return say(LATER[(streak-6)%LATER.length]);say(USUAL[streak-1])}
 function pass(){const had=streak;streak=0;if(had>=3)say('fine')} // quiet when it works, unless you suffered for it
 function ran(e){
  const cmd=(e.cmd||'').trim();if(/^git\s+push\b/i.test(cmd)){if(!e.ok)streak++;return say('push')}
@@ -115,8 +117,9 @@ if(require.main===module){
  const log=path_.join(__dirname,'events.log'),dir=process.argv[2]||path_.join(__dirname,'demo');fs.writeFileSync(log,'')
  const win=spawn(path_.join(__dirname,'AkameWindow.exe'),{stdio:['pipe','pipe','inherit']});let seen=0,tail='',last=0,out=false
  const bye=()=>{try{win.kill()}catch{}process.exit(0)};win.on('exit',()=>process.exit(0));win.on('error',e=>{console.error(e.message);process.exit(1)});win.stdin.on('error',bye)
- const send=()=>{const now=performance.now(),dt=min(.05,(now-last)/1000||.016);last=now;step(dt);draw();const d=canvas.data(),b=Buffer.from(d.buffer,d.byteOffset,d.length),h=Buffer.alloc(16)
+ const send=()=>{const now=performance.now(),dt=min(.05,(now-last)/1000||.016);last=now;step(dt);if(quitting&&act&&act.k==='leave'&&act.u>act.wait+act.d+.6)bye();draw();const d=canvas.data(),b=Buffer.from(d.buffer,d.byteOffset,d.length),h=Buffer.alloc(16)
   h.writeInt32LE(Math.round(area.x+area.w-W+q.wx.v),0);h.writeInt32LE(Math.round(mode==='hang'?area.y:area.y+area.h-H+q.wy.v),4);h.writeInt32LE(W,8);h.writeInt32LE(H,12);win.stdin.write(h);win.stdin.write(b)}
+ // quitting gets one last line, quitting twice skips it
  win.stdout.on('data',d=>{tail+=d;const rows=tail.split('\n');tail=rows.pop();for(const r of rows){const a=r.trim().split(' ')
   if(a[0]==='screen'){area={x:+a[1],y:+a[2],w:+a[3],h:+a[4]};last=performance.now();send()}
   else if(a[0]==='f'){mouse={x:+a[1],y:+a[2]};send()}
@@ -124,7 +127,7 @@ if(require.main===module){
   else if(a[0]==='up'&&drag){const far=Math.hypot(q.wx.v,q.wy.v);drag=null;if(far>120)say('no');else{q.sq.s+=5;kick=0}}
   else if(a[0]==='key'){const n=+a[1];if(n===0){hidden=!hidden;act=null;if(mode!=='up')next={m:null,mode:'up'}}else say(KEYS[n])}
   else if(a[0]==='nokey')console.log('Ctrl+Alt+'+a[1]+' is used by another program.')
-  else if(a[0]==='quit')bye()}})
+  else if(a[0]==='quit'){if(quitting)bye();quitting=true;drag=null;say('leave');setTimeout(bye,6000)}}})
  setInterval(()=>{let z;try{z=fs.statSync(log).size}catch{return}if(z<=seen)return;const fd=fs.openSync(log,'r'),b=Buffer.alloc(z-seen);fs.readSync(fd,b,0,b.length,seen);fs.closeSync(fd);const i=b.lastIndexOf(10);if(i<0)return;seen+=i+1
   for(const r of b.subarray(0,i).toString('utf8').replace(/^\uFEFF/,'').split('\n'))if(r.trim())try{ran(JSON.parse(r))}catch(e){console.error('skipped event',e.message)}},60)
  const boss=+process.argv[3];if(boss)setInterval(()=>{try{process.kill(boss,0)}catch{bye()}},1000) // leaves when its terminal does
